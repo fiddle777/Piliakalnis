@@ -11,17 +11,17 @@ import Core.Results.EventResult;
 import Core.UI.ConsoleUI;
 
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 import java.util.function.IntConsumer;
 
 public class GameController {
+    private static final String STORY_SEPARATOR = "\n\n";
+
     private final Piliakalnis piliakalnis;
     private final Scanner scanner;
     private final List<GameAction> allActions;
     private final EventManager eventManager;
-    private final List<String> storyLog = new ArrayList<>();
     private final ConsoleUI ui;
     private final IntConsumer exit;
 
@@ -116,33 +116,37 @@ public class GameController {
         }
     }
     TurnOutcome buildTurnOutcome(ActionResult actionResult, List<EventResult> eventResults) {
+        List<EventResult> events = eventResults == null ? List.of() : eventResults;
+        StringBuilder story = new StringBuilder();
+        if (actionResult != null) {
+            appendStory(story, actionResult.storyText);
+        }
         boolean gameOver = false;
         String gameOverMessage = null;
-        StringBuilder sb = new StringBuilder();
-        if (actionResult != null && actionResult.storyText != null && !actionResult.storyText.isEmpty()) {
-            sb.append(actionResult.storyText);
-            storyLog.add(actionResult.storyText);
-        }
-        if (eventResults != null) {
-            for (EventResult eventResult : eventResults) {
-                String text = eventResult.getStoryText();
-                if (eventResult.isGameOver()) {
-                    gameOver = true;
-                    if (text != null && !text.isEmpty()) {
-                        gameOverMessage = text;
-                    }
-                    continue;
-                }
-                if (text != null && !text.isEmpty()) {
-                    if (!sb.isEmpty()) {
-                        sb.append("\n\n");
-                    }
-                    sb.append(text);
-                    storyLog.add(text);
-                }
+        for (EventResult event : events) {
+            if (event.isGameOver()) {
+                gameOver = true;
+                gameOverMessage = latestMessage(gameOverMessage, event.getStoryText());
+            } else {
+                appendStory(story, event.getStoryText());
             }
         }
-        return new TurnOutcome(sb.toString(), gameOver, gameOverMessage);
+        return new TurnOutcome(story.toString(), gameOver, gameOverMessage);
+    }
+    private static void appendStory(StringBuilder story, String text) {
+        if (!hasText(text)) {
+            return;
+        }
+        if (!story.isEmpty()) {
+            story.append(STORY_SEPARATOR);
+        }
+        story.append(text);
+    }
+    private static String latestMessage(String current, String candidate) {
+        return hasText(candidate) ? candidate : current;
+    }
+    private static boolean hasText(String text) {
+        return text != null && !text.isEmpty();
     }
     private void showTurnSummary(String story, int oldGold, int oldMorale, int oldFood,
                                  int oldPopulation, int oldDefense, int oldFaith) {
