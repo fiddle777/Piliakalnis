@@ -10,20 +10,33 @@ import Core.Results.ActionResult;
 import Core.Results.EventResult;
 import Core.UI.ConsoleUI;
 
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+import java.util.function.IntConsumer;
 
 public class GameController {
     private final Piliakalnis piliakalnis;
-    private final Scanner scanner = new Scanner(System.in);
+    private final Scanner scanner;
     private final List<GameAction> allActions;
-    private final EventManager eventManager = new EventManager();
+    private final EventManager eventManager;
     private final List<String> storyLog = new ArrayList<>();
-    private final ConsoleUI ui = new ConsoleUI();
+    private final ConsoleUI ui;
+    private final IntConsumer exit;
 
     public GameController(Piliakalnis piliakalnis) {
+        this(piliakalnis, System.in, new EventManager(), new ConsoleUI(), System::exit);
+    }
+
+    // Test seam: lets tests supply console input, events, UI and the exit call.
+    GameController(Piliakalnis piliakalnis, InputStream input, EventManager eventManager,
+                   ConsoleUI ui, IntConsumer exit) {
         this.piliakalnis = piliakalnis;
+        this.scanner = new Scanner(input);
+        this.eventManager = eventManager;
+        this.ui = ui;
+        this.exit = exit;
         this.allActions = new ActionFactory().createDefaultActions();
     }
 
@@ -99,10 +112,10 @@ public class GameController {
         if (outcome.gameOver) {
             ui.showGameOverScreen(piliakalnis, outcome.gameOverMessage);
             waitForEnter();
-            System.exit(0);
+            exit.accept(0);
         }
     }
-    private TurnOutcome buildTurnOutcome(ActionResult actionResult, List<EventResult> eventResults) {
+    TurnOutcome buildTurnOutcome(ActionResult actionResult, List<EventResult> eventResults) {
         boolean gameOver = false;
         String gameOverMessage = null;
         StringBuilder sb = new StringBuilder();
@@ -143,10 +156,10 @@ public class GameController {
         System.out.println("Spauskite ENTER, kad testi...");
         scanner.nextLine();
     }
-    private static class TurnOutcome {
-        private final String story;
-        private final boolean gameOver;
-        private final String gameOverMessage;
+    static class TurnOutcome {
+        final String story;
+        final boolean gameOver;
+        final String gameOverMessage;
 
         private TurnOutcome(String story, boolean gameOver, String gameOverMessage) {
             this.story = story;
