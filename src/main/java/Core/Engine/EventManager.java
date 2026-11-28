@@ -78,19 +78,18 @@ public class EventManager {
     private List<GameEvent> filterByChance(List<GameEvent> candidates) {
         List<GameEvent> eligible = new ArrayList<>();
 
-        for (GameEvent ge : candidates) {
-            int chance = ge.getChancePercent();
-
-            if (chance >= PERCENT_MAX) {
-                eligible.add(ge);
-            } else if (chance > 0) {
-                int roll = rnd.nextInt(PERCENT_MAX) + 1; // 1–100
-                if (roll <= chance) {
-                    eligible.add(ge);
-                }
+        for (GameEvent event : candidates) {
+            if (passesChanceCheck(event.getChancePercent())) {
+                eligible.add(event);
             }
         }
-
         return eligible;
+    }
+
+    private boolean passesChanceCheck(int chance) {
+        if (chance >= PERCENT_MAX) {
+            return true;
+        }
+        return chance > 0 && rnd.nextInt(PERCENT_MAX) < chance;
     }
 }
