@@ -20,12 +20,16 @@ import java.util.Random;
 
 public class EventManager {
     private final List<GameEvent> allEvents = new ArrayList<>();
-    private final Random rnd = new Random();
+    private final Random rnd;
     private static final int PERCENT_MAX = 100;
 
     public EventManager() {
-        EventFactory factory = new EventFactory();
-        allEvents.addAll(factory.createDefaultEvents());
+        this(new EventFactory().createDefaultEvents(), new Random());
+    }
+
+    EventManager(List<GameEvent> events, Random random) {
+        allEvents.addAll(events);
+        rnd = random;
     }
 
     public List<EventResult> rollEvents(Piliakalnis p) {
