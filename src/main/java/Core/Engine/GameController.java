@@ -81,20 +81,14 @@ public class GameController {
         return processTurn(action);
     }
     private TurnState processTurn(GameAction action) {
-        int oldGold = piliakalnis.getGold();
-        int oldMorale = piliakalnis.getMorale();
-        int oldFood = piliakalnis.getFood();
-        int oldPopulation = piliakalnis.getPopulation();
-        int oldDefense = piliakalnis.getDefense();
-        int oldFaith = piliakalnis.getFaith();
+        ResourceSnapshot before = ResourceSnapshot.of(piliakalnis);
 
         ActionResult actionResult = action.execute(piliakalnis);
         List<EventResult> eventResults = eventManager.rollEvents(piliakalnis);
         TurnOutcome outcome = buildTurnOutcome(actionResult, eventResults);
 
         cls();
-        showTurnSummary(outcome.story, oldGold, oldMorale, oldFood,
-                oldPopulation, oldDefense, oldFaith);
+        showTurnSummary(outcome.story, before);
 
         if (outcome.gameOver) {
             ui.showGameOverScreen(piliakalnis, outcome.gameOverMessage);
@@ -136,11 +130,11 @@ public class GameController {
     private static boolean hasText(String text) {
         return text != null && !text.isEmpty();
     }
-    private void showTurnSummary(String story, int oldGold, int oldMorale, int oldFood,
-                                 int oldPopulation, int oldDefense, int oldFaith) {
+    private void showTurnSummary(String story, ResourceSnapshot before) {
         ui.printTurnHeader(piliakalnis);
-        ui.printResourceDiffs(piliakalnis, oldGold, oldMorale, oldFood,
-                oldPopulation, oldDefense, oldFaith);
+        // ConsoleUI still takes the six values separately
+        ui.printResourceDiffs(piliakalnis, before.gold(), before.morale(), before.food(),
+                before.population(), before.defense(), before.faith());
         ui.printStoryBlock(story);
         waitForEnter();
     }
