@@ -50,6 +50,18 @@ class GameControllerTurnTest {
         }
     }
 
+    /** EventManager that changes several resources, so every line of the turn summary differs. */
+    private static class ResourceChangingEvents extends EventManager {
+        @Override
+        public List<EventResult> rollEvents(Piliakalnis p) {
+            p.setGold(p.getGold() - 7);
+            p.setPopulation(p.getPopulation() - 2);
+            p.setDefense(p.getDefense() + 3);
+            p.setFaith(p.getFaith() + 1);
+            return List.of();
+        }
+    }
+
     private PrintStream originalOut;
 
     @BeforeEach
@@ -172,5 +184,25 @@ class GameControllerTurnTest {
         int news = out.indexOf("NAUJIENOS:");
         int end = out.indexOf("ZAIDIMO PABAIGA");
         assertFalse(out.substring(news, end).contains("Testine pabaiga"));
+    }
+
+    @Test
+    void summaryShowsEveryResourceWithItsOwnOldValue() {
+        Piliakalnis start = Piliakalnis.createInitPiliakalnis();
+        Piliakalnis p = Piliakalnis.createInitPiliakalnis();
+
+        String out = play(p, new ResourceChangingEvents(), HUNT, "", QUIT);
+
+        // start values all differ (300, 180, 20, 4, 40, 40), so a swapped old value would show up here
+        assertTrue(out.contains(diff("Auksas:     ", start.getGold(), p.getGold())), out);
+        assertTrue(out.contains(diff("Maistas:    ", start.getFood(), p.getFood())), out);
+        assertTrue(out.contains(diff("Gynyba:     ", start.getDefense(), p.getDefense())), out);
+        assertTrue(out.contains(diff("Tikejimas:  ", start.getFaith(), p.getFaith())), out);
+        assertTrue(out.contains(diff("Morale:     ", start.getMorale(), p.getMorale())), out);
+        assertTrue(out.contains(diff("Zmones:     ", start.getPopulation(), p.getPopulation())), out);
+    }
+
+    private static String diff(String label, int before, int after) {
+        return String.format(label + "%4d -> %4d (%+d)", before, after, after - before);
     }
 }
