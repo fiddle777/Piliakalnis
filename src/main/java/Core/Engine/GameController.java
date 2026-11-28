@@ -11,9 +11,9 @@ import Core.Results.EventResult;
 import Core.UI.ConsoleUI;
 
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Scanner;
-import java.util.function.IntConsumer;
 
 public class GameController {
     private static final String STORY_SEPARATOR = "\n\n";
@@ -23,37 +23,34 @@ public class GameController {
     private final List<GameAction> allActions;
     private final EventManager eventManager;
     private final ConsoleUI ui;
-    private final IntConsumer exit;
+
+    private enum TurnState { CONTINUE, QUIT, GAME_OVER }
 
     public GameController(Piliakalnis piliakalnis) {
-        this(piliakalnis, System.in, new EventManager(), new ConsoleUI(), System::exit);
+        this(piliakalnis, System.in, new EventManager(), new ConsoleUI());
     }
 
-    // Test seam: lets tests supply console input, events, UI and the exit call.
-    GameController(Piliakalnis piliakalnis, InputStream input, EventManager eventManager,
-                   ConsoleUI ui, IntConsumer exit) {
+    public GameController(Piliakalnis piliakalnis, InputStream input, EventManager eventManager, ConsoleUI ui) {
         this.piliakalnis = piliakalnis;
-        this.scanner = new Scanner(input);
+        this.scanner = new Scanner(input, StandardCharsets.UTF_8);
         this.eventManager = eventManager;
         this.ui = ui;
-        this.exit = exit;
         this.allActions = new ActionFactory().createDefaultActions();
     }
 
     public void startGame() {
         ui.showIntro();
         waitForEnter();
-        boolean running = true;
-        while (running) {
+        TurnState state = TurnState.CONTINUE;
+        while (state == TurnState.CONTINUE) {
             cls();
             ui.showMainMenu(piliakalnis);
             ui.showActionsMenu(allActions, piliakalnis);
-            running = handleUserInput();
-            if (!running) {
-                cls();
-                System.out.println("YOU HAVE BEEN TERMINATED.");
-                break;
-            }
+            state = handleUserInput();
+        }
+        if (state == TurnState.QUIT) {
+            cls();
+            System.out.println("YOU HAVE BEEN TERMINATED.");
         }
     }
     public static void cls() {
@@ -68,32 +65,31 @@ public class GameController {
             System.out.println("\n\n\n\n\n\n\n\n\n\n");
         }
     }
-    private boolean handleUserInput() {
+    private TurnState handleUserInput() {
         System.out.println("\tKa norite daryti?");
         String input = scanner.nextLine();
         if ("0".equals(input)) {
-            return false;
+            return TurnState.QUIT;
         }
         int choice;
         try {
             choice = Integer.parseInt(input);
         } catch (NumberFormatException e) {
             System.out.println("IVESK SKAICIU");
-            return true;
+            return TurnState.CONTINUE;
         }
         if (choice < 1 || choice > allActions.size()) {
             System.out.println("NETEISINGAS PASIRINKIMAS, VALDOVE!");
-            return true;
+            return TurnState.CONTINUE;
         }
         GameAction action = allActions.get(choice - 1);
         if (!action.isAvailable(piliakalnis)) {
             System.out.println("NEGALIME ATLIKTI SIO VEIKSMO, VALDOVE!");
-            return true;
+            return TurnState.CONTINUE;
         }
-        processTurn(action);
-        return true;
+        return processTurn(action);
     }
-    private void processTurn(GameAction action) {
+    private TurnState processTurn(GameAction action) {
         int oldGold = piliakalnis.getGold();
         int oldMorale = piliakalnis.getMorale();
         int oldFood = piliakalnis.getFood();
@@ -112,8 +108,9 @@ public class GameController {
         if (outcome.gameOver) {
             ui.showGameOverScreen(piliakalnis, outcome.gameOverMessage);
             waitForEnter();
-            exit.accept(0);
+            return TurnState.GAME_OVER;
         }
+        return TurnState.CONTINUE;
     }
     TurnOutcome buildTurnOutcome(ActionResult actionResult, List<EventResult> eventResults) {
         List<EventResult> events = eventResults == null ? List.of() : eventResults;

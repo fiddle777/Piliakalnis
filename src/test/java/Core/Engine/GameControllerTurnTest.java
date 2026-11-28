@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Characterization tests for a full turn: action, events, turn summary and game over.
- * Events come from a fixed fake, exit is recorded instead of stopping the JVM.
+ * Events come from a fixed fake. After game over, startGame() returns without the quit message.
  */
 @Timeout(10)
 class GameControllerTurnTest {
@@ -31,6 +31,8 @@ class GameControllerTurnTest {
     private static final String ENTER = "\n";
     private static final String HUNT = "1";
     private static final String QUIT = "0";
+    private static final String PROMPT = "Ka norite daryti?";
+    private static final String TERMINATED = "YOU HAVE BEEN TERMINATED.";
 
     /** EventManager that returns prepared results instead of rolling random events. */
     private static class FixedEvents extends EventManager {
@@ -49,7 +51,6 @@ class GameControllerTurnTest {
     }
 
     private PrintStream originalOut;
-    private final List<Integer> exitCodes = new ArrayList<>();
 
     @BeforeEach
     void saveConsole() {
@@ -71,10 +72,14 @@ class GameControllerTurnTest {
 
         new GameController(p,
                 new ByteArrayInputStream(input.toString().getBytes(StandardCharsets.UTF_8)),
-                events, new ConsoleUI(), exitCodes::add).startGame();
+                events, new ConsoleUI()).startGame();
 
         System.setOut(originalOut);
         return out.toString(StandardCharsets.UTF_8);
+    }
+
+    private static int count(String text, String part) {
+        return text.split(java.util.regex.Pattern.quote(part), -1).length - 1;
     }
 
     private static Piliakalnis afterHunt() {
@@ -98,7 +103,8 @@ class GameControllerTurnTest {
         assertTrue(out.contains("POKYCIAI:"));
         assertTrue(out.contains(String.format("Maistas:    %4d -> %4d (%+d)", oldFood, p.getFood(), p.getFood() - oldFood)));
         assertTrue(out.contains("Medziotojai iszigiuoja"), "action story is shown");
-        assertTrue(exitCodes.isEmpty());
+        assertEquals(2, count(out, PROMPT), "menu is shown again after the turn");
+        assertEquals(1, count(out, TERMINATED));
     }
 
     @Test
@@ -119,7 +125,7 @@ class GameControllerTurnTest {
 
         assertTrue(out.contains("NAUJIENOS:"));
         assertTrue(out.indexOf("Medziotojai iszigiuoja") < out.indexOf("Testinis ivykis"));
-        assertTrue(exitCodes.isEmpty());
+        assertEquals(1, count(out, TERMINATED));
     }
 
     @Test
@@ -137,12 +143,13 @@ class GameControllerTurnTest {
     }
 
     @Test
-    void gameOverShowsMessageAndExitsWithZero() {
-        // HUNT, ENTER after summary, ENTER after game over screen; QUIT only ends the loop in the test
+    void gameOverShowsMessageAndEndsGame() {
+        // HUNT, ENTER after summary, ENTER after game over screen; the game ends without asking again
         String out = play(Piliakalnis.createInitPiliakalnis(), new FixedEvents(new EventResult("Testine pabaiga", true)),
-                HUNT, "", "", QUIT);
+                HUNT, "", "");
 
-        assertEquals(List.of(0), exitCodes);
+        assertEquals(1, count(out, PROMPT), "no menu after game over");
+        assertEquals(0, count(out, TERMINATED), "quit message is only for the player's own exit");
         assertTrue(out.contains("ZAIDIMO PABAIGA"));
         assertTrue(out.contains("Testine pabaiga"));
         assertTrue(out.indexOf("POKYCIAI:") < out.indexOf("ZAIDIMO PABAIGA"), "summary is shown before game over");
@@ -151,16 +158,16 @@ class GameControllerTurnTest {
     @Test
     void gameOverWithoutMessageShowsDefaultText() {
         String out = play(Piliakalnis.createInitPiliakalnis(), new FixedEvents(new EventResult(null, true)),
-                HUNT, "", "", QUIT);
+                HUNT, "", "");
 
-        assertEquals(List.of(0), exitCodes);
+        assertEquals(1, count(out, PROMPT));
         assertTrue(out.contains("Jusu valdzia baige savo egzistavima."));
     }
 
     @Test
     void gameOverTextIsNotPartOfTurnStory() {
         String out = play(Piliakalnis.createInitPiliakalnis(), new FixedEvents(new EventResult("Testine pabaiga", true)),
-                HUNT, "", "", QUIT);
+                HUNT, "", "");
 
         int news = out.indexOf("NAUJIENOS:");
         int end = out.indexOf("ZAIDIMO PABAIGA");

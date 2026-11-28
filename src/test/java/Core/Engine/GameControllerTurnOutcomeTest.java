@@ -29,7 +29,7 @@ class GameControllerTurnOutcomeTest {
     @BeforeEach
     void createController() {
         controller = new GameController(Piliakalnis.createInitPiliakalnis(),
-                new ByteArrayInputStream(new byte[0]), new EventManager(), new ConsoleUI(), code -> { });
+                new ByteArrayInputStream(new byte[0]), new EventManager(), new ConsoleUI());
     }
 
     private static EventResult event(String text) {
