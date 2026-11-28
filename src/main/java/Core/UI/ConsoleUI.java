@@ -37,34 +37,37 @@ public class ConsoleUI {
         System.out.println("GALIMI VEIKSMAI:");
         System.out.println("--------------------------------------------------");
         for (int i = 0; i < allActions.size(); i++) {
-            GameAction action = allActions.get(i);
-            boolean available = action.isAvailable(piliakalnis);
-            String availabilityMark = available ? "" : " (NEGALIMA)";
-
-            System.out.printf(
-                    "%2d) %-28s [%s / %s]%s%n",
-                    i + 1,
-                    action.getName(),
-                    action.getCategory1(),
-                    action.getCategory2(),
-                    availabilityMark
-            );
-
-            String cost = action.getCostDescription();
-            String req  = action.getRequirementDescription();
-            boolean hasCost = cost != null && !cost.isEmpty();
-            boolean hasReq  = req != null && !req.isEmpty();
-
-            if (hasCost && hasReq) {
-                System.out.printf("    %-30s | R: %s%n", "K: " + cost, req);
-            } else if (hasCost) {
-                System.out.printf("    %-30s%n", "K: " + cost);
-            } else if (hasReq) {
-                System.out.printf("    %-30s%n", "R: " + req);
-            }
-            System.out.println();
+            printAction(i + 1, allActions.get(i), piliakalnis);
         }
         System.out.println("0) Baigti zaidima");
+    }
+
+    private void printAction(int number, GameAction action, Piliakalnis piliakalnis) {
+        boolean available = action.isAvailable(piliakalnis);
+        String availabilityMark = available ? "" : " (NEGALIMA)";
+
+        System.out.printf(
+                "%2d) %-28s [%s / %s]%s%n",
+                number,
+                action.getName(),
+                action.getCategory1(),
+                action.getCategory2(),
+                availabilityMark
+        );
+
+        String cost = action.getCostDescription();
+        String req  = action.getRequirementDescription();
+        boolean hasCost = cost != null && !cost.isEmpty();
+        boolean hasReq  = req != null && !req.isEmpty();
+
+        if (hasCost && hasReq) {
+            System.out.printf("    %-30s | R: %s%n", "K: " + cost, req);
+        } else if (hasCost) {
+            System.out.printf("    %-30s%n", "K: " + cost);
+        } else if (hasReq) {
+            System.out.printf("    %-30s%n", "R: " + req);
+        }
+        System.out.println();
     }
 
     public void printTurnHeader(Piliakalnis piliakalnis) {
